@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEPOT Selection System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f9f9f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 35px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 420px;
+            border-top: 6px solid #d32f2f;
+        }
+        h2 {
+            color: #1a1a1a;
+            margin-top: 0;
+            margin-bottom: 5px;
+            font-size: 26px;
+            text-align: center;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        h2 span {
+            color: #d32f2f;
+        }
+        
+        /* สไตล์กล่องวันที่และเวลา */
+        .datetime-container {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #e0e0e0;
+        }
+        .date-display {
+            font-size: 14px;
+            color: #666666;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+        .time-display {
+            font-size: 22px;
+            color: #d32f2f;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums; /* ป้องกันตัวเลขขยับเวลาวิเปลี่ยน */
+            letter-spacing: 1px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4a4a4a;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        select, input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+            background-color: #ffffff;
+            color: #333333;
+            transition: all 0.3s ease;
+        }
+        select:focus, input:focus {
+            border-color: #d32f2f;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(211, 47, 47, 0.1);
+        }
+        .result {
+            margin-top: 25px;
+            padding: 15px;
+            background-color: #fff5f5;
+            border-left: 4px solid #d32f2f;
+            border-radius: 6px;
+            color: #2c3e50;
+            font-size: 15px;
+            display: none;
+            box-shadow: 0 2px 8px rgba(211, 47, 47, 0.05);
+        }
+        .result strong {
+            color: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>ระบบเลือก <span>DEPOT</span></h2>
+    
+    <!-- ส่วนแสดงวันที่และเวลาแบบ Real-time -->
+    <div class="datetime-container">
+        <div id="date-box" class="date-display">กำลังโหลดวันที่...</div>
+        <div id="time-box" class="time-display">00:00:00</div>
+    </div>
+    
+    <!-- 1. ดรอปดาวน์เลือกภาค -->
+    <div class="form-group">
+        <label for="region-select">1. เลือกภูมิภาค:</label>
+        <select id="region-select">
+            <option value="bangkok">กรุงเทพมหานคร (Bangkok / BKK)</option>
+            <option value="northern">ภาคเหนือ (Northern)</option>
+            <option value="central">ภาคกลาง (Central)</option>
+            <option value="southern">ภาคใต้ (Southern)</option>
+            <option value="eastern">ภาคตะวันออก (Eastern)</option>
+            <option value="northeastern">ภาคตะวันออกเฉียงเหนือ (Northeastern)</option>
+        </select>
+    </div>
+
+    <!-- 2. ช่องพิมพ์ค้นหา / เลือก DEPOT -->
+    <div class="form-group">
+        <label for="depot-choice">2. พิมพ์ค้นหา หรือ เลือก DEPOT:</label>
+        <input list="depots" id="depot-choice" placeholder="เลือกหรือพิมพ์รหัส DEPOT...">
+        <datalist id="depots"></datalist>
+    </div>
+
+    <!-- ส่วนแสดงผล -->
+    <div id="result-box" class="result"></div>
+</div>
+
+<script>
+    // ฟังก์ชันสำหรับอัปเดต วันที่ และ เวลา แบบ Real-time
+    function updateDateTime() {
+        const now = new Date();
+        
+        // รูปแบบวันที่ภาษาไทย
+        const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        const thaiDate = now.toLocaleDateString('th-TH', dateOptions);
+        
+        // รูปแบบเวลา (เติมเลข 0 ข้างหน้าถ้าหลักเดียว)
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        const thaiTime = `${hours}:${minutes}:${seconds}`;
+
+        document.getElementById('date-box').textContent = thaiDate;
+        document.getElementById('time-box').textContent = thaiTime;
+    }
+    
+    // สั่งให้เวลาทำงานทันทีและอัปเดตทุกๆ 1 วินาที
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
+
+    // ฐานข้อมูล DEPOT ครบทุกภาค (เพิ่ม bangkok)
+    const depotData = {
+        bangkok: [
+            "KTN", "PHI", "LPO", "PWN", "DST", "SPS", "MRI", "LKB", "CCK", "HKW", 
+            "LKS", "BPL", "BNS", "BKI", "PKD", "PTI", "RST", "LLK", "KLG", "NKM", 
+            "PDN", "RBN", "TCN", "TKH", "TWN", "MHS", "KLS", "NRI", "PWT", "CKT", 
+            "BPE", "BNA", "PKS"
+        ],
+        northern: [
+            "CHR", "CMI", "CTG", "HDG", "LPG", "LPN", "MSI", "MSN", "MTG", "PYO", 
+            "SSI", "KPT", "MSD", "NAN", "NWN", "PBN", "PCT", "PHE", "PLK", "STI", 
+            "TAK", "UDT", "UNI"
+        ],
+        central: [
+            "ATG", "AYA", "BPA", "CDN", "CNT", "LRI", "NKE", "NPM", "SBI", "SR", 
+            "IAMN", "BPG", "KRI", "PER", "PKN", "PRK", "RRI", "SKM", "SPN", "SSN", 
+            "SUR", "UTG"
+        ],
+        southern: [
+            "CPN", "UNN", "LSN", "SNI", "USM", "TSL", "WSA", "KBI", "PNA", "PKT", 
+            "NRT", "TSG", "PLG", "TRG", "HYI", "STN", "SKA", "PNI", "YLA", "NWT", 
+            "WCT"
+        ],
+        eastern: [
+            "CRI", "BNB", "SCA", "PYA", "STH", "PDG", "MTP", "RYG", "KNG", "CTI", 
+            "CSO", "PNK", "NYK", "PRI", "PSK", "KAB", "TRD", "SKW"
+        ],
+        northeastern: [
+            "BRM", "CCI", "NMA", "NRG", "PCG", "SNN", "SRN", "TLK", "ARN", "SKT", 
+            "UTP", "YTN", "KHK", "MHN", "UBI", "WRP", "BKN", "BNP", "KKG", "NKI", 
+            "NNM", "NPU", "SDN", "SKN", "UDI", "CPE", "CPM", "KKN", "KSN", "LOI", 
+            "MKM", "PHN", "RET", "CTR"
+        ]
+    };
+
+    const regionSelect = document.getElementById('region-select');
+    const depotInput = document.getElementById('depot-choice');
+    const depotList = document.getElementById('depots');
+    const resultBox = document.getElementById('result-box');
+
+    function updateDepotList() {
+        const selectedRegion = regionSelect.value;
+        const depots = depotData[selectedRegion] || [];
+        
+        depotList.innerHTML = '';
+        depotInput.value = '';
+        resultBox.style.display = 'none';
+
+        depots.forEach(depot => {
+            const option = document.createElement('option');
+            option.value = depot;
+            depotList.appendChild(option);
+        });
+    }
+
+    regionSelect.addEventListener('change', updateDepotList);
+
+    depotInput.addEventListener('input', function() {
+        const selectedRegion = regionSelect.value;
+        const currentDepots = depotData[selectedRegion] || [];
+        
+        if (currentDepots.includes(this.value)) {
+            resultBox.style.display = 'block';
+            resultBox.innerHTML = `ภูมิภาค: <strong>${regionSelect.options[regionSelect.selectedIndex].text}</strong><br>DEPOT ที่เลือก: <strong>${this.value}</strong>`;
+        } else {
+            resultBox.style.display = 'none';
+        }
+    });
+
+    updateDepotList();
+</script>
+
+</body>
+</html>
